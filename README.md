@@ -95,14 +95,15 @@ Rules:
 ## Per-cluster addon values
 
 `clusters/<cluster>/<addon>/values.yaml` holds Helm values for one addon on one cluster.
-They are layered on top of the addon's shared and environment values in
+They are layered on top of the addon's shared and group values in
 `fleet-cluster-addons` (`addons/<addon>/values.yaml` and `values-<env>.yaml`), and win where
 they set the same key.
 
 Rules:
 
 - Only exceptions for this one cluster, such as more memory on an unusually large cluster.
-  Anything the same across an environment goes in the addon's environment values instead.
+  Anything the same across a group of clusters, such as an environment, goes in the addon's
+  group values instead.
 - Don't write values that can be derived from the cluster's name or `params.yaml` (cluster
   name, env, cloud, region, ...). They are filled in automatically, so a copy would only go
   stale.
