@@ -1,0 +1,5 @@
+resources:
+  requests:
+    memory: 512Mi
+  limits:
+    memory: 2Gi
