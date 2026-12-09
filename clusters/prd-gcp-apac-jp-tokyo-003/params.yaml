@@ -1,1 +1,2 @@
 region: asia-northeast1
+addon.external-dns: "true"

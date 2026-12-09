@@ -1,0 +1,3 @@
+domainFilters:
+- orders.tst.example.com
+- checkout.tst.example.com

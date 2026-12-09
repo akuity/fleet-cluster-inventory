@@ -1,1 +1,2 @@
 region: usgovvirginia
+addon.external-dns: "true"

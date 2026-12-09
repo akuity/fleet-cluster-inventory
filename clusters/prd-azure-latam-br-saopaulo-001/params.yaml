@@ -1,1 +1,2 @@
 region: brazilsouth
+addon.external-dns: "true"

@@ -1,1 +1,2 @@
 region: europe-west3
+addon.external-dns: "true"

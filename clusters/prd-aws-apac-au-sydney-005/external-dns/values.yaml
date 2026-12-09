@@ -1,0 +1,3 @@
+domainFilters:
+- orders.example.com
+- accounts.example.com

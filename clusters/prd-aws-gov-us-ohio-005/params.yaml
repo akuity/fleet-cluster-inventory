@@ -1,1 +1,2 @@
 region: us-gov-east-1
+addon.external-dns: "true"

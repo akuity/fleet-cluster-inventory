@@ -1,1 +1,2 @@
 region: ap-southeast-2
+addon.external-dns: "true"

@@ -1,1 +1,2 @@
 region: ca-central-1
+addon.external-dns: "true"

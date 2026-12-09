@@ -73,9 +73,13 @@ Today that is the cloud provider's region identifier, because the same place map
 different region name on each cloud (`us-virginia` is `us-east-1` on AWS, `us-east4` on GCP
 and `eastus` on Azure).
 
+It also opts the cluster in to **optional addons**, one key per addon, such as
+`addon.external-dns: "true"`. Addons that every cluster runs need no key.
+
 ```yaml
 # clusters/prd-aws-na-us-virginia-003/params.yaml
 region: us-east-1
+addon.external-dns: "true"
 ```
 
 Rules:
@@ -90,24 +94,25 @@ Rules:
   The TargetSet generator rejects a file that breaks this rule, and that cluster gets no
   Target.
 - **The file must not be empty.** Every cluster has at least `region`.
-- Keys are `camelCase`.
+- Keys are `camelCase`, except the `addon.<addon>` opt-in keys, which use the addon's name.
 
 ## Per-cluster addon values
 
 `clusters/<cluster>/<addon>/values.yaml` holds Helm values for one addon on one cluster.
 They are layered on top of the addon's shared and group values in
-`fleet-cluster-addons` (`addons/<addon>/values.yaml` and `values-<env>.yaml`), and win where
+`fleet-cluster-addons` (`addons/<addon>/values.yaml` and `values-<group>.yaml`), and win where
 they set the same key.
 
 Rules:
 
-- Only exceptions for this one cluster, such as more memory on an unusually large cluster.
-  Anything the same across a group of clusters, such as an environment, goes in the addon's
+- Only what's specific to this cluster: data assigned to it, such as the DNS zones it may
+  manage, or an exception, such as more memory on an unusually large cluster. Anything the
+  same across a group of clusters, such as a cloud or an environment, goes in the addon's
   group values instead.
 - Don't write values that can be derived from the cluster's name or `params.yaml` (cluster
   name, env, cloud, region, ...). They are filled in automatically, so a copy would only go
   stale.
-- Most clusters have no file for most addons. A missing file is fine.
+- A missing file is fine: most addons need none on most clusters.
 - A change here applies to its cluster on merge, without waiting for a rollout wave. Review it
   like any production change to that cluster.
 - If a new addon version needs a new per-cluster value, merge the value here **before** that
@@ -116,8 +121,10 @@ Rules:
 ## Adding a cluster
 
 1. Create the cluster in its cloud, and register it with Argo CD, under its fleet name.
-2. Create `clusters/<cluster>/params.yaml` with at least `region`.
-3. Add `clusters/<cluster>/<addon>/values.yaml` for any addon that needs per-cluster values.
+2. Create `clusters/<cluster>/params.yaml` with at least `region`, and an
+   `addon.<addon>: "true"` key for each optional addon it runs.
+3. Add `clusters/<cluster>/<addon>/values.yaml` for any addon that needs per-cluster values,
+   such as the DNS zones for external-dns.
 4. Merge to `main`.
 
 Kargo re-reads the inventory every few minutes and creates the new Target. From then on the

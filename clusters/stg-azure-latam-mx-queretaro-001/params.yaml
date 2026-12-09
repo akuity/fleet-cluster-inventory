@@ -1,1 +1,2 @@
 region: mexicocentral
+addon.external-dns: "true"

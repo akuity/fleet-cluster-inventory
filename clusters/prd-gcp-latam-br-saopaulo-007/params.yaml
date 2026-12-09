@@ -1,1 +1,2 @@
 region: southamerica-east1
+addon.external-dns: "true"

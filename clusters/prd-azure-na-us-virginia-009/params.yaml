@@ -1,1 +1,2 @@
 region: eastus
+addon.external-dns: "true"
