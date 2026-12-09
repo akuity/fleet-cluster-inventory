@@ -1,0 +1,112 @@
+# Fleet Cluster Inventory
+
+The list of clusters in the fleet, and the few settings that differ from one cluster to
+another.
+
+This repository is one half of a pair. Its companion, **`fleet-cluster-addons`**, holds the
+shared addon settings and the Kargo pipeline that reads this inventory. Fork both. The
+companion's `docs/why-two-repos.md` explains why the fleet uses two repositories.
+
+Changes here are **not** promoted through rollout waves. A merge to `main` reaches the one
+cluster it is about, on its next sync. Fleet-wide changes belong in `fleet-cluster-addons`.
+
+## Layout
+
+```
+.
+└── clusters/
+    └── <cluster>/            # one folder per cluster; the folder name is the cluster's identity
+        ├── params.yaml       # facts about the cluster that its name can't express
+        └── <addon>/
+            └── values.yaml   # optional: this cluster's Helm values for the addon
+```
+
+Every cluster in the fleet has exactly one folder under `clusters/`. To add a cluster, add a
+folder. To remove a cluster, delete its folder. The Kargo TargetSet in `fleet-cluster-addons`
+discovers clusters by globbing `clusters/*/params.yaml`.
+
+## Cluster naming
+
+The folder name is the cluster's name and its only identity. It follows this pattern:
+
+```
+<env>.<cloud>.<geo>.<metro>.<id>
+```
+
+Example: `prd.aws.na.us-virginia.003`
+
+| Segment | Meaning | Values used in this repo |
+|---|---|---|
+| `env` | Environment | `tst`, `stg`, `prd` |
+| `cloud` | Cloud provider | `aws`, `gcp`, `azure` |
+| `geo` | Geography (a group of metros) | `na`, `latam`, `eu`, `apac`, `gov` |
+| `metro` | Metro area, as `<country>-<city>` | `us-virginia`, `de-frankfurt`, `jp-tokyo`, ... |
+| `id` | Zero-padded 3-digit number, unique within the metro | `001`, `002`, ... |
+
+Rules:
+
+- Segments are lowercase and separated by `.`. Do not use `.` inside a segment.
+- `metro` is always `<ISO 3166-1 alpha-2 country code>-<city>`, with no other `-`. The
+  `country` attribute comes from the part before the `-`.
+- Names are never reused or renamed. A cluster's name is how Kargo and Argo CD track it.
+  Renaming a folder removes one cluster and adds a different one.
+
+The name has a fixed structure because every attribute in it becomes a label you can select
+clusters by, such as `env=prd`, `geo=eu`, `cloud=gcp` or `country=de`. Rollout waves,
+addon selection and configuration all key off these labels.
+
+## `params.yaml`
+
+`params.yaml` holds only facts about a cluster that **cannot be derived from its name**.
+Today that is the cloud provider's region identifier, because the same metro maps to a
+different region name on each cloud (`us-virginia` is `us-east-1` on AWS, `us-east4` on GCP
+and `eastus` on Azure).
+
+```yaml
+# clusters/prd.aws.na.us-virginia.003/params.yaml
+region: us-east-1
+```
+
+Rules:
+
+- **`params.yaml` is input to the TargetSet only.** It becomes the cluster's Kargo Target
+  params. Never put Helm chart values in it. An addon's chart values for this cluster go only
+  in `clusters/<cluster>/<addon>/values.yaml`.
+- **Don't repeat what the name already says.** Leave `env`, `cloud`, `geo`, `metro` and the
+  cluster name out of the file. Duplicates go stale.
+- **Values must be flat strings.** Use `key: "value"` only: no nested maps, lists, numbers
+  or booleans. Quote values YAML would otherwise parse as non-strings (`"true"`, `"1.30"`).
+  The TargetSet generator rejects a file that breaks this rule, and that cluster gets no
+  Target.
+- **The file must not be empty.** Every cluster has at least `region`.
+- Keys are `camelCase`.
+
+## Per-cluster addon values
+
+`clusters/<cluster>/<addon>/values.yaml` holds Helm values for one addon on one cluster.
+They are layered on top of the addon's shared values in `fleet-cluster-addons`
+(`addons/<addon>/values.yaml`), and win where both set a key.
+
+Rules:
+
+- Only values that truly differ per cluster: a DNS zone, a cloud IAM role, a unique cluster
+  ID. Anything the same on every cluster goes in the shared values instead.
+- Don't write values that can be derived from the cluster's name or `params.yaml` (cluster
+  name, env, cloud, region, ...). They are filled in automatically, so a copy would only go
+  stale.
+- Most clusters have no file for most addons. A missing file is fine.
+- A change here applies to its cluster on merge, without waiting for a rollout wave. Review it
+  like any production change to that cluster.
+- If a new addon version needs a new per-cluster value, merge the value here **before** that
+  version is promoted.
+
+## Adding a cluster
+
+1. Register the cluster with Argo CD under its fleet name.
+2. Create `clusters/<cluster>/params.yaml` with at least `region`.
+3. Add `clusters/<cluster>/<addon>/values.yaml` for any addon that needs per-cluster values.
+4. Merge to `main`.
+
+Kargo re-reads the inventory every few minutes and creates the new Target. From then on the
+cluster is part of every Stage whose selectors match its labels. Because its per-cluster
+values are already on `main`, its addons have them from their first sync.
