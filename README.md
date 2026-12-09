@@ -3,7 +3,8 @@
 The list of clusters in the fleet, and the few settings that differ from one cluster to
 another.
 
-This repository is one half of a pair. Its companion, **`fleet-cluster-addons`**, holds the
+This repository is one half of a pair. Its companion,
+[`fleet-cluster-addons`](https://github.com/akuity/fleet-cluster-addons), holds the
 shared addon settings and the Kargo pipeline that reads this inventory. Fork both. The
 companion's `docs/why-two-repos.md` explains why the fleet uses two repositories.
 
